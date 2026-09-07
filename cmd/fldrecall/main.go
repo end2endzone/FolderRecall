@@ -653,7 +653,7 @@ func getAppShortcuts(cfg Config) ([]shortcut.Shortcut, error) {
 
 	iconPath := exePath + ",0"
 
-	// Create startup monitoring shortcut
+	// Monitoring (60 seconds) shortcut
 	{
 		sc := shortcut.Shortcut{
 			ShortcutPath:     filepath.Join(startupDir, "FolderRecall.lnk"), // Path where shortcut is saved
@@ -666,7 +666,7 @@ func getAppShortcuts(cfg Config) ([]shortcut.Shortcut, error) {
 		shortcuts = append(shortcuts, sc)
 	}
 
-	// Create manual restore shortcut
+	// Manual restore shortcut
 	{
 		sc := shortcut.Shortcut{
 			ShortcutPath:     filepath.Join(programsDir, "FolderRecall - Restore.lnk"), // Path where shortcut is saved
@@ -679,13 +679,26 @@ func getAppShortcuts(cfg Config) ([]shortcut.Shortcut, error) {
 		shortcuts = append(shortcuts, sc)
 	}
 
-	// Create manual uninstall shortcut
+	// Manual uninstall shortcut
 	{
 		sc := shortcut.Shortcut{
 			ShortcutPath:     filepath.Join(programsDir, "FolderRecall - Uninstall.lnk"), // Path where shortcut is saved
 			Target:           exePath,                                                    // Path to executable
 			Arguments:        "--uninstall",                                              // Optional arguments
 			Description:      "Uninstalls all shortcuts for this application",
+			IconLocation:     iconPath, // Target path or .ico file
+			WorkingDirectory: homeDir,
+		}
+		shortcuts = append(shortcuts, sc)
+	}
+
+	// Cleanup after 1 week shortcut
+	{
+		sc := shortcut.Shortcut{
+			ShortcutPath:     filepath.Join(programsDir, "FolderRecall - Cleanup.lnk"), // Path where shortcut is saved
+			Target:           exePath,                                                  // Path to executable
+			Arguments:        "--cleanup --age 1w",                                     // Optional arguments
+			Description:      "Cleanup snapshots older than 1 week",
 			IconLocation:     iconPath, // Target path or .ico file
 			WorkingDirectory: homeDir,
 		}

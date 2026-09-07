@@ -532,6 +532,22 @@ func DeleteSnapshotsInInterval(db *sql.DB, start, end time.Time) error {
 	return err
 }
 
+// CountSnapshotsInInterval counts how many snapshots matches the time window.
+func CountSnapshotsInInterval(db *sql.DB, start time.Time, end time.Time) (int, error) {
+	var count int
+
+	// Using a regular COUNT query since id is the Primary Key
+	query := `SELECT COUNT(id) as count FROM snapshots WHERE timestamp BETWEEN ? AND ?`
+
+	// QueryRow is ideal here because we only expect a single row with a single column
+	err := db.QueryRow(query, start, end).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("failed to count snapshots in interval: %w", err)
+	}
+
+	return count, nil
+}
+
 // ExportSnapshotsToJson queries all snapshots and directories from SQLite and
 func ExportSnapshotsToJson(db *sql.DB, filePath string) error {
 	query := `

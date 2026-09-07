@@ -548,8 +548,9 @@ func CountSnapshotsInInterval(db *sql.DB, start time.Time, end time.Time) (int, 
 	return count, nil
 }
 
-// ExportSnapshotsToJson queries all snapshots and directories from SQLite and
-func ExportSnapshotsToJson(db *sql.DB, filePath string) error {
+// ExportSnapshotsToJson queries all snapshots from the database and export them to a json file.
+// Returns how many snapshots were exported or and error.
+func ExportSnapshotsToJson(db *sql.DB, filePath string) (int, error) {
 	query := `
 		SELECT
 			s.id, s.timestamp,
@@ -561,7 +562,7 @@ func ExportSnapshotsToJson(db *sql.DB, filePath string) error {
 		`
 	rows, err := db.Query(query)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer rows.Close()
 
@@ -575,7 +576,7 @@ func ExportSnapshotsToJson(db *sql.DB, filePath string) error {
 		var dirPath sql.NullString // using sql.Null* to support potential NULL values
 		err := rows.Scan(&snapshotId, &timestamp, &dirId, &dirPath)
 		if err != nil {
-			return err
+			return 0, err
 		}
 
 		// If snapshot is encountered for the first time, initialize it
@@ -602,7 +603,7 @@ func ExportSnapshotsToJson(db *sql.DB, filePath string) error {
 
 	err = rows.Err()
 	if err != nil {
-		return err
+		return 0, err
 	}
 
 	// Reconstruct ordered slice of snapshots
@@ -614,11 +615,19 @@ func ExportSnapshotsToJson(db *sql.DB, filePath string) error {
 	// Marshal data into pretty-printed JSON
 	jsonData, err := json.MarshalIndent(snapshots, "", "\t")
 	if err != nil {
-		return err
+		return 0, err
 	}
 
 	// Write JSON output to the specified file
-	return os.WriteFile(filePath, jsonData, 0644)
+	err = os.WriteFile(filePath, jsonData, 0644)
+	if err != nil {
+		return 0, err
+	}
+
+	// Count how many were exported
+	count := len(snapshots)
+
+	return count, nil
 }
 
 func TableExists(db *sql.DB, tableName string) (bool, error) {

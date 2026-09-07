@@ -198,10 +198,12 @@ func printUsage(fs *flag.FlagSet) {
 	// Print static usage header
 	const usageText = `Usage:
     fldrecall --install
-    fldrecall --print [--no-header] [--verbose]
+    fldrecall --uninstall
+    fldrecall --print [--no-header]
     fldrecall --cleanup --age 3d [--no-header] [--verbose]
     fldrecall --export <path> [--no-header] [--verbose]
-    fldrecall --monitor [--no-header] --dbpath <path> [--no-header] [--verbose]
+    fldrecall --monitor [--no-header] --dbpath <path> [--no-header]
+    fldrecall --recall [--no-header]
     fldrecall --version [--verbose]
     fldrecall --help
 	`
@@ -475,19 +477,28 @@ func cmdCleanup(db *sql.DB, cfg Config) error {
 	}
 
 	// Capture how many snapshots before the operation
-	before, err := recall.GetSnapshotsCount(db)
-	if err != nil {
-		return err
+	before := 0
+	if cfg.Verbose {
+		before, err = recall.GetSnapshotsCount(db)
+		if err != nil {
+			return err
+		}
 	}
 
 	startTime := time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC)
 	endTime := duration.GetCutoffTime()
 
 	// Show confirmation
-	count, err := recall.CountSnapshotsInInterval(db, startTime, endTime)
-
 	fmt.Printf("\nYou want to delete snapshots older than %s.", endTime.Round(time.Second).String())
-	fmt.Printf("\nIf you proceed, you will delete %d snapshots.", count)
+
+	if cfg.Verbose {
+		count, err := recall.CountSnapshotsInInterval(db, startTime, endTime)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("\nIf you proceed, you will delete %d snapshots.", count)
+	}
+
 	fmt.Printf("\nAre you sure (y/n) ? ")
 
 	var input string
@@ -513,15 +524,18 @@ func cmdCleanup(db *sql.DB, cfg Config) error {
 	}
 
 	// Capture how many snapshots after the operation
-	after, err := recall.GetSnapshotsCount(db)
-	if err != nil {
-		return err
-	}
+	after := 0
+	if cfg.Verbose {
+		after, err = recall.GetSnapshotsCount(db)
+		if err != nil {
+			return err
+		}
 
-	// Print a confirmation message
-	if after <= before {
-		diff := before - after
-		fmt.Printf("Deleted %d snapshots.\n", diff)
+		// Print a confirmation message
+		if after <= before {
+			diff := before - after
+			fmt.Printf("Deleted %d snapshots.\n", diff)
+		}
 	}
 
 	return nil
@@ -761,9 +775,14 @@ func cmdExport(db *sql.DB, cfg Config) error {
 	fmt.Printf("  Database: %s\n", cfg.DatabasePath)
 	fmt.Printf("  File:     %s\n", cfg.CommandExport)
 
-	err := recall.ExportSnapshotsToJson(db, cfg.CommandExport)
+	count, err := recall.ExportSnapshotsToJson(db, cfg.CommandExport)
 	if err != nil {
 		return err
+	}
+
+	if cfg.Verbose {
+
+		fmt.Printf("\nExported %d snapshots.\n", count)
 	}
 
 	return nil

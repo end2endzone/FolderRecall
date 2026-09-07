@@ -164,7 +164,7 @@
             ]
         },
         {
-            "name": "fldrecall --export",
+            "name": "fldrecall --export (verbose)",
             "type": "go",
             "request": "launch",
             "mode": "auto",
@@ -176,7 +176,8 @@
                 "--export",
                 "${workspaceFolder}/.debug-sandbox/testdata/mock-snapshots.exported.json",
                 "--dbpath",
-                "${workspaceFolder}/.debug-sandbox/testdata/mock-snapshots.db"
+                "${workspaceFolder}/.debug-sandbox/testdata/mock-snapshots.db",
+                "--verbose"
             ]
         },
         {
@@ -251,7 +252,7 @@
             ]
         },
         {
-            "name": "fldrecall --cleanup (3 days)",
+            "name": "fldrecall --cleanup (3 days, verbose)",
             "type": "go",
             "request": "launch",
             "mode": "auto",
@@ -264,7 +265,8 @@
                 "--age",
                 "3d",
                 "--dbpath",
-                "${workspaceFolder}/.debug-sandbox/testdata/recall/recall.db"
+                "${workspaceFolder}/.debug-sandbox/testdata/recall/recall.db",
+                "--verbose"
             ]
         }
     ]

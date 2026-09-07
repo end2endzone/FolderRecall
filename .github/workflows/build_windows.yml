@@ -124,7 +124,7 @@ jobs:
       if: success() || steps.unit_tests.conclusion == 'failure'
       uses: actions/upload-artifact@v7
       with:
-        name: unit-test-results
+        name: "${{env.GIT_REPOSITORY}}-${{env.GITHUB_WORKFLOW}}-${{env.GITHUB_REF_NAME}}-test_results"
         path: ${{env.UNITTEST_REPORT_PATH}}
 
     - name: Get version
@@ -141,6 +141,6 @@ jobs:
       if: success() || steps.unit_tests.conclusion == 'failure'
       uses: actions/upload-artifact@v7
       with:
-        name: Installation packages (windows).
+        name: "${{env.GIT_REPOSITORY}}-${{env.GITHUB_WORKFLOW}}-${{env.GITHUB_REF_NAME}}"
         path: bin/fldrecall-*-* # fldrecall-$OsType-$CpuArchitecture.exe
         if-no-files-found: error

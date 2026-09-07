@@ -288,6 +288,8 @@ func isDatabaseConnectionRequired(cfg Config) bool {
 		return false
 	case cfg.CommandUninstall:
 		return false
+	case cfg.CommandPrint:
+		return false
 	default:
 		return true
 	}

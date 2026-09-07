@@ -234,6 +234,38 @@
                 "--dbpath",
                 "${workspaceFolder}/.debug-sandbox/testdata/recall/recall.db"
             ]
+        },
+        {
+            "name": "fldrecall --cleanup (no age specified)",
+            "type": "go",
+            "request": "launch",
+            "mode": "auto",
+            "console": "integratedTerminal",
+            "program": "${workspaceFolder}/cmd/fldrecall",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "debug: reset sandbox",
+            "args": [
+                "--cleanup",
+                "--dbpath",
+                "${workspaceFolder}/.debug-sandbox/testdata/recall/recall.db"
+            ]
+        },
+        {
+            "name": "fldrecall --cleanup (3 days)",
+            "type": "go",
+            "request": "launch",
+            "mode": "auto",
+            "console": "integratedTerminal",
+            "program": "${workspaceFolder}/cmd/fldrecall",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "debug: advanced sandbox",
+            "args": [
+                "--cleanup",
+                "--age",
+                "3d",
+                "--dbpath",
+                "${workspaceFolder}/.debug-sandbox/testdata/recall/recall.db"
+            ]
         }
     ]
 }

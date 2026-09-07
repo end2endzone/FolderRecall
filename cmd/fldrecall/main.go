@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/end2endzone/FolderRecall/internal/age"
 	"github.com/end2endzone/FolderRecall/internal/recall"
 	"github.com/end2endzone/FolderRecall/internal/spinner"
 	"github.com/end2endzone/FolderRecall/internal/version"
@@ -30,12 +31,14 @@ import (
 
 // Config holds all the command-line argument values
 type Config struct {
+	CommandCleanup   bool
 	CommandExport    string
 	CommandInstall   bool
 	CommandUninstall bool
 	CommandPrint     bool
 	CommandMonitor   bool
 	CommandRecall    bool
+	AgeDuration      string
 	DatabasePath     string
 	Interval         int
 	NoHeader         bool
@@ -62,6 +65,10 @@ func printVersion(verbose bool) {
 		metadata := version.GetBuildMetadata()
 		fmt.Fprintf(os.Stdout, "Build metadata:%s\n", metadata)
 	}
+}
+
+func printConfirmationPrompt() {
+
 }
 
 func reportArgumentParsingError(format string, args ...any) {
@@ -99,12 +106,14 @@ func newAppFlagSet(cfg *Config) *flag.FlagSet {
 	fs := flag.NewFlagSet("fldrecall", flag.ContinueOnError)
 
 	// Bind string flags directly to the struct fields
+	fs.BoolVar(&cfg.CommandCleanup, "cleanup", false, "|Cleanup the database nagivation history older than a duration string.")
 	fs.StringVar(&cfg.CommandExport, "export", "", "<path>|Export the nagivation history to a json file.\nDefaut's to %USERPROFILE%\\fldrecall.json")
 	fs.BoolVar(&cfg.CommandInstall, "install", false, "|Install all shortcuts for this application such as in shell:startup directory.")
 	fs.BoolVar(&cfg.CommandUninstall, "uninstall", false, "|Uninstall all shortcuts for this application such as in shell:startup directory.")
 	fs.BoolVar(&cfg.CommandPrint, "print", false, "|Print the current list of directories in File Explorer.")
 	fs.BoolVar(&cfg.CommandMonitor, "monitor", false, "|Monitor and log navigation history.")
 	fs.BoolVar(&cfg.CommandRecall, "recall", false, "|Print latest snapshots and ask to restore one of them.")
+	fs.StringVar(&cfg.AgeDuration, "age", "", "<value>|Maximum age to duration for the navigation history.\nSupports string values such as 5m, 8h, 3d, 1w.\nDefaut's to '1w'.")
 	fs.StringVar(&cfg.DatabasePath, "dbpath", "", "<path>|Path to the database file to store navigation history.\nDefaut's to %USERPROFILE%\\fldrecall.db")
 	fs.IntVar(&cfg.Interval, "interval", InvalidInterval, "<value>|Interval time in seconds between snapshots.")
 	fs.BoolVar(&cfg.NoHeader, "no-header", false, "|Do not show product header when running a command.")
@@ -188,9 +197,10 @@ func printUsage(fs *flag.FlagSet) {
 
 	// Print static usage header
 	const usageText = `Usage:
-    fldrecall --export <path> [--no-header] [--verbose]
     fldrecall --install
     fldrecall --print [--no-header] [--verbose]
+    fldrecall --cleanup --age 3d [--no-header] [--verbose]
+    fldrecall --export <path> [--no-header] [--verbose]
     fldrecall --monitor [--no-header] --dbpath <path> [--no-header] [--verbose]
     fldrecall --version [--verbose]
     fldrecall --help
@@ -344,11 +354,14 @@ func run(args []string) int {
 		}
 		cfg.DatabasePath = filepath.Join(home, "fldrecall.db")
 	}
+	if cfg.AgeDuration == "" {
+		cfg.AgeDuration = "24h"
+	}
 
 	// Count how many commands are specified in the arguments
 	// Do not count `--version` and `--help` as these were already processed above.
 	commandsSet := 0
-	for _, set := range []bool{cfg.CommandExport != "", cfg.CommandInstall, cfg.CommandUninstall, cfg.CommandPrint, cfg.CommandMonitor, cfg.CommandRecall} {
+	for _, set := range []bool{cfg.CommandCleanup, cfg.CommandExport != "", cfg.CommandInstall, cfg.CommandUninstall, cfg.CommandPrint, cfg.CommandMonitor, cfg.CommandRecall} {
 		if set {
 			commandsSet++
 		}
@@ -410,6 +423,8 @@ func run(args []string) int {
 			}
 		} else {
 			// Existing tables in this database
+
+			// Print latest snapshot
 			latestId, err := recall.GetLatestSnapshotId(dbConn)
 			if err == nil && latestId != recall.InvalidId {
 				snapshot, err := recall.LoadSnapshot(dbConn, latestId)
@@ -417,11 +432,19 @@ func run(args []string) int {
 					fmt.Printf("Latest snapshot is %s\n", snapshot.String())
 				}
 			}
+
+			// Print database size
+			count, err := recall.GetSnapshotsCount(dbConn)
+			if err == nil {
+				fmt.Printf("Snapshots in database: %d\n", count)
+			}
 		}
 	}
 
 	// Call the actual command helpers
 	switch {
+	case cfg.CommandCleanup:
+		err = cmdCleanup(dbConn, cfg)
 	case cfg.CommandExport != "":
 		err = cmdExport(dbConn, cfg)
 	case cfg.CommandInstall:
@@ -442,6 +465,66 @@ func run(args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// cmdCleanup Cleanup the database nagivation history older than a duration string.
+func cmdCleanup(db *sql.DB, cfg Config) error {
+	duration, err := age.ParseDurationString(cfg.AgeDuration)
+	if err != nil {
+		return err
+	}
+
+	// Capture how many snapshots before the operation
+	before, err := recall.GetSnapshotsCount(db)
+	if err != nil {
+		return err
+	}
+
+	startTime := time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC)
+	endTime := duration.GetCutoffTime()
+
+	// Show confirmation
+	count, err := recall.CountSnapshotsInInterval(db, startTime, endTime)
+
+	fmt.Printf("\nYou want to delete snapshots older than %s.", endTime.Round(time.Second).String())
+	fmt.Printf("\nIf you proceed, you will delete %d snapshots.", count)
+	fmt.Printf("\nAre you sure (y/n) ? ")
+
+	var input string
+	_, err = fmt.Scanln(&input)
+	if err != nil {
+		return err
+	}
+
+	yes, err := ParseYesNo(input)
+	if err != nil {
+		return err
+	}
+
+	// If user has answered 'no', abort the operation
+	if !yes {
+		return nil
+	}
+
+	// Proceed
+	err = recall.DeleteSnapshotsInInterval(db, startTime, endTime)
+	if err != nil {
+		return err
+	}
+
+	// Capture how many snapshots after the operation
+	after, err := recall.GetSnapshotsCount(db)
+	if err != nil {
+		return err
+	}
+
+	// Print a confirmation message
+	if after <= before {
+		diff := before - after
+		fmt.Printf("Deleted %d snapshots.\n", diff)
+	}
+
+	return nil
 }
 
 // cmdMonitor monitors the navigation history at the given interval and store it in the database.
@@ -783,12 +866,15 @@ func cmdRecall(db *sql.DB, cfg Config) error {
 		return err
 	}
 
-	// If user has answered 'yes', proceed with the restore/recall
-	if yes {
-		err = snapshot.Restore()
-		if err != nil {
-			return fmt.Errorf("unable to restore snapshot: %v", err)
-		}
+	// If user has answered 'no', abort the operation
+	if !yes {
+		return nil
+	}
+
+	// Proceed
+	err = snapshot.Restore()
+	if err != nil {
+		return fmt.Errorf("unable to restore snapshot: %v", err)
 	}
 
 	return nil

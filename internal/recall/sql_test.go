@@ -528,8 +528,9 @@ func TestExportSnapshotsToJson(t *testing.T) {
 	// ExportSnapshotsToJson()
 	{
 		jsonFilePath := dbFilePath + ".json"
-		err := ExportSnapshotsToJson(dbConn, jsonFilePath)
+		count, err := ExportSnapshotsToJson(dbConn, jsonFilePath)
 		require.NoError(t, err)
+		require.Equal(t, len(mockSnapshots), count)
 	}
 }
 
@@ -572,7 +573,7 @@ func TestGetSnapshotRecallCandidates(t *testing.T) {
 		debug := true
 		if debug {
 			jsonFilePath := dbFilePath + ".json"
-			err := ExportSnapshotsToJson(dbConn, jsonFilePath)
+			_, err := ExportSnapshotsToJson(dbConn, jsonFilePath)
 			require.NoError(t, err)
 			fmt.Printf("Snapshots exported to file '%s'\n", jsonFilePath)
 

@@ -207,7 +207,7 @@
             ]
         },
         {
-            "name": "fldrecall --recall (no candidates)",
+            "name": "fldrecall --recall (invalid database)",
             "type": "go",
             "request": "launch",
             "mode": "auto",

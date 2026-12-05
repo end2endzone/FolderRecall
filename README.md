@@ -1,2 +1,226 @@
 # FolderRecall
-Periodicaly snapshot your File Explorer windows to a database in case of a crash or reboot.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Windows](https://github.com/end2endzone/FolderRecall/actions/workflows/build_windows.yml/badge.svg)](https://github.com/end2endzone/FolderRecall/actions/workflows/build_windows.yml)
+[![Github Releases](https://img.shields.io/github/release/end2endzone/FolderRecall.svg)](https://github.com/end2endzone/FolderRecall/releases)
+[![Downloads (all time)](https://img.shields.io/github/downloads/end2endzone/FolderRecall/total?logo=github)](https://github.com/end2endzone/FolderRecall/releases/latest)
+[![Downloads (latest)](https://img.shields.io/github/downloads/end2endzone/FolderRecall/latest/total?logo=github)](https://github.com/end2endzone/FolderRecall/releases/latest)
+
+Periodically snapshot your Windows File Explorer windows to a database so you can reopen them after a crash or reboot.
+
+
+
+## Status
+
+Build:
+
+| Service/Platform    | Build                                                                                                                                                                                   | Tests                                                                                                                                                                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Windows Server 2019 | [![Build on Windows](https://github.com/end2endzone/FolderRecall/actions/workflows/build_windows.yml/badge.svg)](https://github.com/end2endzone/FolderRecall/actions/workflows/build_windows.yml) | [![Tests on Windows](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/end2endzone/58cf6c72c08e706335337d5ef9ca48e8/raw/FolderRecall.main.Windows.json)](https://github.com/end2endzone/FolderRecall/actions/workflows/build_windows.yml) |
+
+
+
+## Overview
+
+Windows does not always reopen your File Explorer windows after a crash, a forced update or a reboot. If you work with many folders open at once, getting them all back by hand takes time.
+
+FolderRecall is a console/terminal application that runs in the background and records which folders are open in File Explorer at a regular interval. Each record, called a *snapshot*, is saved to a local SQLite database. When you need your folders back, run `fldrecall --recall` (or use the provided shortcut), pick a snapshot, and FolderRecall reopens its folders allowing you to resume your work.
+
+
+
+### Features
+
+- **Monitoring:** takes a snapshot of all open File Explorer folders at a set interval (30 seconds by default).
+- **Recall:** lists recent snapshots (one per day for the last 5 days, one per hour for the last 24 hours, and the 10 most recent) and reopens the folders of the one you choose.
+- **Cleanup:** deletes snapshots older than a given age to keep the database small.
+- **Export:** writes all snapshots to a JSON file. Useful for creating a human readable backup.
+- **Install / Uninstall:** creates or removes shortcuts so monitoring starts with Windows and common commands are in the Start Menu.
+- **Self-contained:** a single executable with no external dependencies and no external library (dll files).
+- **Multi-architecture:** supports Windows AMD64 and ARM64 CPU architectures.
+
+
+
+## Requirements
+
+- Windows 10 or later.
+
+
+
+## Installation
+
+1. Download the [latest release](https://github.com/end2endzone/FolderRecall/releases/latest) executable `fldrecall-windows-<arch>.exe` that matches your architecture, a previous version from the [Releases](https://github.com/end2endzone/FolderRecall/releases) page, or [build it from source](#building-from-source).
+2. Copy the executable to a permanent location, for example `%LOCALAPPDATA%\Programs\FolderRecall`. For conveniance, rename the executable to `fldrecall.exe` to keep your previous shortcuts, scripts and command line working.
+3. Run the following to install:
+
+   ```text
+   fldrecall --install
+   ```
+
+`--install` creates the following shortcuts, all pointing to the executable's current location:
+
+| Shortcut | Location | Runs |
+| --- | --- | --- |
+| `FolderRecall.lnk` | Startup folder (`shell:startup`, usually `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`) | `fldrecall --monitor --interval 60` |
+| `FolderRecall - Recall.lnk` | Start Menu | `fldrecall --recall` |
+| `FolderRecall - Cleanup.lnk` | Start Menu | `fldrecall --cleanup --age 1w` |
+| `FolderRecall - Uninstall.lnk` | Start Menu | `fldrecall --uninstall` |
+
+With the main shortcut in `shell:startup`, monitoring starts automatically at your next sign-in. To remove the shortcuts, run `fldrecall --uninstall`.
+
+
+
+## Command line interface
+
+```text
+fldrecall <command> [options]
+```
+
+Run exactly one command per call. If you give no command or more than one, `fldrecall` prints an error and the usage text.
+
+
+
+### Commands
+
+| Command | Description |
+| --- | --- |
+| `--monitor` | Take a snapshot of all open File Explorer folders every `--interval` seconds and save it to the database. Runs until you press `Ctrl+C`. |
+| `--recall` | List candidate snapshots, ask which one to restore, ask for confirmation, then reopen its folders. |
+| `--print` | Print the folders currently open in File Explorer. Does not use the database. |
+| `--cleanup` | Delete snapshots older than `--age`. Asks for confirmation first. |
+| `--export <path>` | Export all snapshots from the database to the JSON file `<path>`. |
+| `--install` | Create the application shortcuts in the Startup folder and the Start Menu (see [Installation](#installation)). |
+| `--uninstall` | Delete the shortcuts created by `--install`. |
+| `--version` | Print the product version. With `--verbose`, also print the build metadata. |
+| `--help`, `-h` | Print the usage text. |
+
+
+
+### Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `--dbpath <path>` | `%USERPROFILE%\fldrecall.db` | Path to the SQLite database file. The file and its tables are created if they do not exist. |
+| `--interval <seconds>` | `30` | Time between two snapshots when using `--monitor`. |
+| `--age <duration>` | `1w` | Maximum age of snapshots to keep when using `--cleanup`. |
+| `--no-header` | | Do not print the product name and version before running the command. |
+| `--verbose` | | Print more details, such as the number of snapshots deleted or exported. |
+
+Flags can be written with one or two dashes (`-monitor` or `--monitor`). Values can be given as `--age 3d` or `--age=3d`.
+
+
+
+### Duration strings
+
+`--age` takes a positive whole number followed by a unit:
+
+| Unit | Meaning | Example |
+| --- | --- | --- |
+| `s` | seconds | `90s` |
+| `m` | minutes | `30m` |
+| `h` | hours | `8h` |
+| `d` | days | `3d` |
+| `w` | weeks | `1w` |
+| `M` or `mo` | months | `6mo` |
+| `y` | years | `1y` |
+
+
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success. |
+| `1` | The command failed. |
+| `2` | Invalid arguments, no command, or more than one command. |
+| `3` | Cannot find the user's home directory or open the database. |
+| `4` | Cannot check the database tables. |
+| `5` | Cannot create the database tables. |
+
+
+
+### Examples
+
+Print the folders open right now:
+
+```text
+fldrecall --print
+```
+
+Take a snapshot every minute, using a custom database:
+
+```text
+fldrecall --monitor --interval 60 --dbpath D:\Backup\fldrecall.db
+```
+
+Choose a snapshot and reopen its folders:
+
+```text
+fldrecall --recall
+```
+
+Delete snapshots older than 3 days and show how many were removed:
+
+```text
+fldrecall --cleanup --age 3d --verbose
+```
+
+Export all snapshots to JSON:
+
+```text
+fldrecall --export %USERPROFILE%\fldrecall.json
+```
+
+Print the version and build metadata:
+
+```text
+fldrecall --version --verbose
+```
+
+
+## Building from source
+
+### Prerequisites
+
+- [Go](https://go.dev/dl/) (minimum version listed in [go.mod](go.mod))
+- [goversioninfo](https://github.com/josephspurrier/goversioninfo), which embeds the icon and version information in the executable:
+
+  ```text
+  go install github.com/josephspurrier/goversioninfo/cmd/goversioninfo@latest
+  ```
+
+- [gotestsum](https://github.com/gotestyourself/gotestsum), to run the tests:
+
+  ```text
+  go install gotest.tools/gotestsum@latest
+  ```
+
+
+
+### Build
+
+```text
+ci\windows\build.bat
+```
+
+The script runs `go generate ./...` (which creates `versioninfo.json` from [versioninfo-template.json](versioninfo-template.json) and the [VERSION](VERSION) file), then builds `bin\fldrecall.exe`. Set the `GOARCH` environment variable to `amd64` or `arm64` to cross-compile.
+
+
+
+### Test
+
+```text
+ci\windows\test.bat
+```
+
+
+
+### Clean
+
+```text
+ci\windows\clean.bat
+```
+
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).

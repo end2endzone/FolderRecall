@@ -669,9 +669,9 @@ func getAppShortcuts(cfg Config) ([]shortcut.Shortcut, error) {
 	// Manual restore shortcut
 	{
 		sc := shortcut.Shortcut{
-			ShortcutPath:     filepath.Join(programsDir, "FolderRecall - Restore.lnk"), // Path where shortcut is saved
-			Target:           exePath,                                                  // Path to executable
-			Arguments:        "--restore",                                              // Optional arguments
+			ShortcutPath:     filepath.Join(programsDir, "FolderRecall - Recall.lnk"), // Path where shortcut is saved
+			Target:           exePath,                                                 // Path to executable
+			Arguments:        "--recall",                                              // Optional arguments
 			Description:      "Restore a snapshot from the database",
 			IconLocation:     iconPath, // Target path or .ico file
 			WorkingDirectory: homeDir,

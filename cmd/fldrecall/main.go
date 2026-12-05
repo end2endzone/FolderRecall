@@ -107,7 +107,7 @@ func newAppFlagSet(cfg *Config) *flag.FlagSet {
 
 	// Bind string flags directly to the struct fields
 	fs.BoolVar(&cfg.CommandCleanup, "cleanup", false, "|Cleanup the database nagivation history older than a duration string.")
-	fs.StringVar(&cfg.CommandExport, "export", "", "<path>|Export the nagivation history to a json file.\nDefaut's to %USERPROFILE%\\fldrecall.json")
+	fs.StringVar(&cfg.CommandExport, "export", "", "<path>|Export the nagivation history to a json file.")
 	fs.BoolVar(&cfg.CommandInstall, "install", false, "|Install all shortcuts for this application such as in shell:startup directory.")
 	fs.BoolVar(&cfg.CommandUninstall, "uninstall", false, "|Uninstall all shortcuts for this application such as in shell:startup directory.")
 	fs.BoolVar(&cfg.CommandPrint, "print", false, "|Print the current list of directories in File Explorer.")

@@ -359,7 +359,7 @@ func run(args []string) int {
 		cfg.DatabasePath = filepath.Join(home, "fldrecall.db")
 	}
 	if cfg.AgeDuration == "" {
-		cfg.AgeDuration = "24h"
+		cfg.AgeDuration = "1w"
 	}
 
 	// Count how many commands are specified in the arguments

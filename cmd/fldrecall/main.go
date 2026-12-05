@@ -202,7 +202,7 @@ func printUsage(fs *flag.FlagSet) {
     fldrecall --print [--no-header]
     fldrecall --cleanup --age 3d [--no-header] [--verbose]
     fldrecall --export <path> [--no-header] [--verbose]
-    fldrecall --monitor [--no-header] --dbpath <path> [--no-header]
+    fldrecall --monitor [--no-header] --dbpath <path>
     fldrecall --recall [--no-header]
     fldrecall --version [--verbose]
     fldrecall --help

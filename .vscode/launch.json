@@ -164,22 +164,6 @@
             ]
         },
         {
-            "name": "fldrecall --export (defaults, verbose)",
-            "type": "go",
-            "request": "launch",
-            "mode": "auto",
-            "console": "integratedTerminal",
-            "program": "${workspaceFolder}/cmd/fldrecall",
-            "cwd": "${workspaceFolder}",
-            "preLaunchTask": "debug: reset sandbox",
-            "args": [
-                "--export",
-                "--dbpath",
-                "${workspaceFolder}/.debug-sandbox/testdata/mock-snapshots.db",
-                "--verbose"
-            ]
-        },
-        {
             "name": "fldrecall --export (verbose)",
             "type": "go",
             "request": "launch",

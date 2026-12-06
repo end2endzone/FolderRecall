@@ -1,4 +1,4 @@
-package main
+package tuiexample
 
 import "github.com/charmbracelet/lipgloss"
 

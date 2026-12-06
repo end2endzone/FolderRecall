@@ -1,4 +1,4 @@
-package main
+package tuiexample
 
 import (
 	"encoding/json"

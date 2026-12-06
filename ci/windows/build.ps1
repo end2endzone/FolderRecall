@@ -93,6 +93,16 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "done"
 Write-Host ""
 
+$Target="$ProjectRoot\bin\tui-example.exe"
+Write-Host "Building $(Split-Path -Leaf $Target) version $Version..."
+# Run build from the root, pointing to the main package directory
+go build -o $Target ./cmd/tui-example
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to build go code: exit code $LASTEXITCODE"
+}
+Write-Host "done"
+Write-Host ""
+
 Write-Host "Build complete!"
 Write-Host
 

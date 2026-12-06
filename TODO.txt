@@ -10,3 +10,4 @@
 - Convert powershell expression: $directories = @((New-Object -com shell.application).Windows()).Document.Folder.Self.Path
 - Create a shortcut in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`, named `FolderRecall - Monitor.lnk` that does the same thing as the one in `shell:startup`.
 - Create a shortcut in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`, named `FolderRecall - Open Startup folder.lnk` that opens directory `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`.
+- TUI: Fix filter that returns double matches (the same snapshot is added twice to the list of filtered snapshots).

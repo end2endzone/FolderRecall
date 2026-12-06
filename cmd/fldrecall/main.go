@@ -22,6 +22,7 @@ import (
 	"github.com/end2endzone/FolderRecall/internal/age"
 	"github.com/end2endzone/FolderRecall/internal/recall"
 	"github.com/end2endzone/FolderRecall/internal/spinner"
+	"github.com/end2endzone/FolderRecall/internal/utils"
 	"github.com/end2endzone/FolderRecall/internal/version"
 
 	ole "github.com/go-ole/go-ole"
@@ -295,6 +296,20 @@ func isDatabaseConnectionRequired(cfg Config) bool {
 	}
 }
 
+// isDatabaseMustExists checks if a database file must already exists for executing the requested command
+func isDatabaseMustExists(cfg Config) bool {
+	switch {
+	case cfg.CommandCleanup:
+		return true
+	case cfg.CommandExport != "":
+		return true
+	case cfg.CommandRecall:
+		return true
+	default:
+		return false
+	}
+}
+
 func run(args []string) int {
 	var cfg Config
 	fs := newAppFlagSet(&cfg)
@@ -383,6 +398,15 @@ func run(args []string) int {
 	case commandsSet > 1:
 		reportArgumentParsingError("please specify only one command at a time")
 		return 2
+	}
+
+	// Check if a pre-existing database is required for the command
+	if isDatabaseMustExists(cfg) {
+		// Delete the database if it alreadu exists
+		if !utils.FileExists(cfg.DatabasePath) {
+			reportArgumentParsingError("failed to find the existing database: %s", cfg.DatabasePath)
+			return 4
+		}
 	}
 
 	//Lock this goroutine to the current OS thread so that COM initializations (which are thread-bound) do not change.

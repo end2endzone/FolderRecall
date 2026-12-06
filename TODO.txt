@@ -11,5 +11,6 @@
 - Create a shortcut in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`, named `FolderRecall - Monitor.lnk` that does the same thing as the one in `shell:startup`.
 - Create a shortcut in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`, named `FolderRecall - Open Startup folder.lnk` that opens directory `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`.
 - TUI: Fix filter that returns double matches (the same snapshot is added twice to the list of filtered snapshots).
-- Modify the app to "press a key to exit" before exiting the application. This allow the app to show an error message before closing its window.
+- Modify the app to "press a key to exit" before exiting the application. This allow the app to show an error or a confirmation message before closing its window.
 - Move reusable code for TUI into its own library/module with multiple packages.
+- Create an AppExitCode enum for documenting all potential app exit codes.

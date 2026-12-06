@@ -40,11 +40,11 @@ type Config struct {
 	CommandPrint     bool
 	CommandMonitor   bool
 	CommandRecall    bool
-	CommandRecallTui bool
 	AgeDuration      string
 	DatabasePath     string
 	Interval         int
 	NoHeader         bool
+	Tui              bool
 	Verbose          bool
 	Version          bool
 	Help             bool
@@ -116,11 +116,11 @@ func newAppFlagSet(cfg *Config) *flag.FlagSet {
 	fs.BoolVar(&cfg.CommandPrint, "print", false, "|Print the current list of directories in File Explorer.")
 	fs.BoolVar(&cfg.CommandMonitor, "monitor", false, "|Monitor and log navigation history.")
 	fs.BoolVar(&cfg.CommandRecall, "recall", false, "|Print latest snapshots and ask to restore one of them.")
-	fs.BoolVar(&cfg.CommandRecallTui, "recall-tui", false, "|Pick a snapshot to restore in a text user interface.")
 	fs.StringVar(&cfg.AgeDuration, "age", "", "<value>|Maximum age to duration for the navigation history.\nSupports string values such as 5m, 8h, 3d, 1w.\nDefaut's to '1w'.")
 	fs.StringVar(&cfg.DatabasePath, "dbpath", "", "<path>|Path to the database file to store navigation history.\nDefaut's to %USERPROFILE%\\fldrecall.db")
 	fs.IntVar(&cfg.Interval, "interval", InvalidInterval, "<value>|Interval time in seconds between snapshots.")
 	fs.BoolVar(&cfg.NoHeader, "no-header", false, "|Do not show product header when running a command.")
+	fs.BoolVar(&cfg.Tui, "tui", false, "|Use a text user interface for commands that support it such as --recall.")
 	fs.BoolVar(&cfg.Verbose, "verbose", false, "|Enable verbose output for the command.")
 	fs.BoolVar(&cfg.Version, "version", false, "|Show the product version.")
 
@@ -207,8 +207,7 @@ func printUsage(fs *flag.FlagSet) {
     fldrecall --cleanup --age 3d [--no-header] [--verbose]
     fldrecall --export <path> [--no-header] [--verbose]
     fldrecall --monitor [--no-header] --dbpath <path>
-    fldrecall --recall [--no-header]
-    fldrecall --recall-tui [--no-header]
+    fldrecall --recall [--tui] [--no-header]
     fldrecall --version [--verbose]
     fldrecall --help
 	`
@@ -309,8 +308,6 @@ func isDatabaseMustExists(cfg Config) bool {
 		return true
 	case cfg.CommandRecall:
 		return true
-	case cfg.CommandRecallTui:
-		return true
 	default:
 		return false
 	}
@@ -386,7 +383,7 @@ func run(args []string) int {
 	// Count how many commands are specified in the arguments
 	// Do not count `--version` and `--help` as these were already processed above.
 	commandsSet := 0
-	for _, set := range []bool{cfg.CommandCleanup, cfg.CommandExport != "", cfg.CommandInstall, cfg.CommandUninstall, cfg.CommandPrint, cfg.CommandMonitor, cfg.CommandRecall, cfg.CommandRecallTui} {
+	for _, set := range []bool{cfg.CommandCleanup, cfg.CommandExport != "", cfg.CommandInstall, cfg.CommandUninstall, cfg.CommandPrint, cfg.CommandMonitor, cfg.CommandRecall} {
 		if set {
 			commandsSet++
 		}
@@ -491,8 +488,6 @@ func run(args []string) int {
 		err = cmdMonitor(dbConn, cfg)
 	case cfg.CommandRecall:
 		err = cmdRecall(dbConn, cfg)
-	case cfg.CommandRecallTui:
-		err = cmdRecallTui(dbConn, cfg)
 	}
 
 	// Check for an error while running a command.
@@ -703,7 +698,7 @@ func getAppShortcuts(cfg Config) ([]shortcut.Shortcut, error) {
 		sc := shortcut.Shortcut{
 			ShortcutPath:     filepath.Join(programsDir, "FolderRecall - Recall.lnk"), // Path where shortcut is saved
 			Target:           exePath,                                                 // Path to executable
-			Arguments:        "--recall",                                              // Optional arguments
+			Arguments:        "--recall --tui",                                        // Optional arguments
 			Description:      "Restore a snapshot from the database",
 			IconLocation:     iconPath, // Target path or .ico file
 			WorkingDirectory: homeDir,
@@ -857,7 +852,9 @@ func ParseYesNo(str string) (bool, error) {
 	return false, err
 }
 
-// cmdRecall prints latest snapshots and ask to restore one of them.
+// cmdRecall shows the latest snapshots and ask to restore one of them.
+// When the `--tui` option is set, the snapshot is picked using a text user interface.
+// Otherwise, the snapshots are printed on the console and the user enters the index of the desired snapshot.
 func cmdRecall(db *sql.DB, cfg Config) error {
 	candidates, err := recall.GetSnapshotRecallCandidates(db)
 	if err != nil {
@@ -869,6 +866,25 @@ func cmdRecall(db *sql.DB, cfg Config) error {
 		return nil
 	}
 
+	var snapshot *recall.Snapshot
+	if cfg.Tui {
+		snapshot, err = pickRecallSnapshotTui(candidates)
+	} else {
+		snapshot, err = pickRecallSnapshotLegacy(candidates)
+	}
+	if err != nil {
+		return err
+	}
+	if snapshot == nil {
+		fmt.Printf("Recall cancelled.\n")
+		return nil
+	}
+
+	return confirmAndRestoreSnapshot(snapshot)
+}
+
+// pickRecallSnapshotLegacy prints the given candidates on the console and asks the user to enter the index of the snapshot to recall.
+func pickRecallSnapshotLegacy(candidates *recall.Candidates) (*recall.Snapshot, error) {
 	absoluteIndex := 0
 
 	fmt.Printf("Daily snapshots:\n")
@@ -896,29 +912,45 @@ func cmdRecall(db *sql.DB, cfg Config) error {
 
 	// Scanln reads user input until a newline (\n) or space is hit
 	var input string
-	_, err = fmt.Scanln(&input)
+	_, err := fmt.Scanln(&input)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// Convert to integer
 	absoluteIndex, err = strconv.Atoi(input)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if absoluteIndex >= candidates.Count() {
 		err = fmt.Errorf("failed to recall snapshot: index out of scope")
-		return err
+		return nil, err
 	}
 
 	// Get the snapshot to restore
 	snapshot := candidates.GetSnapshotByAbsIndex(absoluteIndex)
 	if snapshot == nil {
 		err = fmt.Errorf("failed to recall snapshot: snapshot is nil")
-		return err
+		return nil, err
 	}
 
-	return confirmAndRestoreSnapshot(snapshot)
+	return snapshot, nil
+}
+
+// pickRecallSnapshotTui shows a text user interface for picking a snapshot to recall within the given candidates.
+// Returns nil if the user cancelled.
+func pickRecallSnapshotTui(candidates *recall.Candidates) (*recall.Snapshot, error) {
+	// Build a single list of snapshots with the latest snapshot at the end.
+	// Daily and Hourly candidates are already sorted from oldest to newest.
+	// Latest candidates are sorted from newest to oldest and must be reversed.
+	snapshots := make([]*recall.Snapshot, 0, candidates.Count())
+	snapshots = append(snapshots, candidates.Daily...)
+	snapshots = append(snapshots, candidates.Hourly...)
+	for _, snapshot := range slices.Backward(candidates.Latest) {
+		snapshots = append(snapshots, snapshot)
+	}
+
+	return runSnapshotPicker(snapshots)
 }
 
 // confirmAndRestoreSnapshot asks the user to confirm the recall of the given snapshot and restores it.
@@ -950,38 +982,4 @@ func confirmAndRestoreSnapshot(snapshot *recall.Snapshot) error {
 	}
 
 	return nil
-}
-
-// cmdRecallTui shows a text user interface for picking a snapshot to restore.
-func cmdRecallTui(db *sql.DB, cfg Config) error {
-	candidates, err := recall.GetSnapshotRecallCandidates(db)
-	if err != nil {
-		return err
-	}
-
-	if candidates.Count() == 0 {
-		fmt.Printf("No candidates for recall operation.\n")
-		return nil
-	}
-
-	// Build a single list of snapshots with the latest snapshot at the end.
-	// Daily and Hourly candidates are already sorted from oldest to newest.
-	// Latest candidates are sorted from newest to oldest and must be reversed.
-	snapshots := make([]*recall.Snapshot, 0, candidates.Count())
-	snapshots = append(snapshots, candidates.Daily...)
-	snapshots = append(snapshots, candidates.Hourly...)
-	for _, snapshot := range slices.Backward(candidates.Latest) {
-		snapshots = append(snapshots, snapshot)
-	}
-
-	snapshot, err := runSnapshotPicker(snapshots)
-	if err != nil {
-		return err
-	}
-	if snapshot == nil {
-		fmt.Printf("Recall cancelled.\n")
-		return nil
-	}
-
-	return confirmAndRestoreSnapshot(snapshot)
 }

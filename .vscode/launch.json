@@ -246,7 +246,8 @@
             "cwd": "${workspaceFolder}",
             "preLaunchTask": "debug: advanced sandbox",
             "args": [
-                "--recall-tui",
+                "--recall",
+                "--tui",
                 "--dbpath",
                 "${workspaceFolder}/.debug-sandbox/testdata/recall/recall.db"
             ]

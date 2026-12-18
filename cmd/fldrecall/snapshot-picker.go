@@ -15,11 +15,11 @@ import (
 
 	"github.com/end2endzone/FolderRecall/internal/age"
 	"github.com/end2endzone/FolderRecall/internal/recall"
-	"github.com/end2endzone/FolderRecall/internal/tui/components/titledborderedpanels"
-	"github.com/end2endzone/FolderRecall/internal/tui/components/titledborderedpanels/textpanel"
-	"github.com/end2endzone/FolderRecall/internal/tui/components/titledborderedpanels/textpanelwithscrollbar"
-	"github.com/end2endzone/FolderRecall/internal/tui/layout"
-	"github.com/end2endzone/FolderRecall/internal/tui/navigation"
+	"github.com/end2endzone/go-tui-helper/tui/components/titledborderedpanels"
+	"github.com/end2endzone/go-tui-helper/tui/components/titledborderedpanels/textpanel"
+	"github.com/end2endzone/go-tui-helper/tui/components/titledborderedpanels/textpanelwithscrollbar"
+	"github.com/end2endzone/go-tui-helper/tui/layout"
+	"github.com/end2endzone/go-tui-helper/tui/navigation"
 )
 
 // Force model to always implements interface tea.Model

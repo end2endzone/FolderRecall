@@ -28,6 +28,8 @@ import (
 	ole "github.com/go-ole/go-ole"
 	// ole2 "github.com/go-ole/go-ole/oleutil"
 	"github.com/jxeng/shortcut"
+
+	"golang.org/x/sys/windows"
 )
 
 // Config holds all the command-line argument values
@@ -649,6 +651,11 @@ func getAppShortcuts(cfg Config) ([]shortcut.Shortcut, error) {
 		return shortcuts, err
 	}
 
+	winDir, err := windows.GetWindowsDirectory()
+	if err != nil {
+		return shortcuts, err
+	}
+
 	// Find directory `%APPDATA%\Microsoft\Windows\Start Menu\Programs`
 	programsDir := filepath.Join(appDataDir, "Microsoft", "Windows", "Start Menu", "Programs")
 	info, err := os.Stat(programsDir)
@@ -679,6 +686,8 @@ func getAppShortcuts(cfg Config) ([]shortcut.Shortcut, error) {
 
 	iconPath := exePath + ",0"
 
+	explorerIconWinDir := filepath.Join(winDir, "System32", "SHELL32.dll") + ",3"
+
 	// Monitoring (60 seconds) shortcut
 	{
 		sc := shortcut.Shortcut{
@@ -689,6 +698,10 @@ func getAppShortcuts(cfg Config) ([]shortcut.Shortcut, error) {
 			IconLocation:     iconPath, // Target path or .ico file
 			WorkingDirectory: homeDir,
 		}
+		shortcuts = append(shortcuts, sc)
+
+		// Define the same Monitor shorcut but in programs
+		sc.ShortcutPath = filepath.Join(programsDir, "FolderRecall - Monitor.lnk") // Path where shortcut is saved
 		shortcuts = append(shortcuts, sc)
 	}
 
@@ -726,6 +739,18 @@ func getAppShortcuts(cfg Config) ([]shortcut.Shortcut, error) {
 			Arguments:        "--cleanup --age 1w",                                     // Optional arguments
 			Description:      "Cleanup snapshots older than 1 week",
 			IconLocation:     iconPath, // Target path or .ico file
+			WorkingDirectory: homeDir,
+		}
+		shortcuts = append(shortcuts, sc)
+	}
+
+	// Open startup folder
+	{
+		sc := shortcut.Shortcut{
+			ShortcutPath:     filepath.Join(programsDir, "FolderRecall - Open Startup Folder.lnk"), // Path where shortcut is saved
+			Target:           startupDir,                                                           // Path to executable
+			Description:      "Open Startup Folder",
+			IconLocation:     explorerIconWinDir, // Target path or .ico file
 			WorkingDirectory: homeDir,
 		}
 		shortcuts = append(shortcuts, sc)

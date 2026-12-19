@@ -222,7 +222,7 @@
             ]
         },
         {
-            "name": "fldrecall --recall",
+            "name": "fldrecall --recall (legacy)",
             "type": "go",
             "request": "launch",
             "mode": "auto",
@@ -232,6 +232,22 @@
             "preLaunchTask": "debug: advanced sandbox",
             "args": [
                 "--recall",
+                "--dbpath",
+                "${workspaceFolder}/.debug-sandbox/testdata/recall/recall.db"
+            ]
+        },
+        {
+            "name": "fldrecall --recall (TUI)",
+            "type": "go",
+            "request": "launch",
+            "mode": "auto",
+            "console": "integratedTerminal",
+            "program": "${workspaceFolder}/cmd/fldrecall",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "debug: advanced sandbox",
+            "args": [
+                "--recall",
+                "--tui",
                 "--dbpath",
                 "${workspaceFolder}/.debug-sandbox/testdata/recall/recall.db"
             ]

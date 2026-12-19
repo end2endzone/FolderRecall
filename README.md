@@ -36,6 +36,7 @@ FolderRecall is a console/terminal application that runs in the background and r
 - **Export:** writes all snapshots to a JSON file. Useful for creating a human readable backup.
 - **Install / Uninstall:** creates or removes shortcuts so monitoring starts with Windows and common commands are in the Start Menu.
 - **Self-contained:** a single executable with no external dependencies and no external library (dll files).
+- **Easy user interface** provides a Text User Interface for  advanced commands or for picking values when there are multiple choices.
 - **Multi-architecture:** supports Windows AMD64 and ARM64 CPU architectures.
 
 
@@ -61,7 +62,7 @@ FolderRecall is a console/terminal application that runs in the background and r
 | Shortcut | Location | Runs |
 | --- | --- | --- |
 | `FolderRecall.lnk` | Startup folder (`shell:startup`, usually `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`) | `fldrecall --monitor --interval 60` |
-| `FolderRecall - Recall.lnk` | Start Menu | `fldrecall --recall` |
+| `FolderRecall - Recall.lnk` | Start Menu | `fldrecall --recall --tui` |
 | `FolderRecall - Cleanup.lnk` | Start Menu | `fldrecall --cleanup --age 1w` |
 | `FolderRecall - Uninstall.lnk` | Start Menu | `fldrecall --uninstall` |
 
@@ -84,7 +85,7 @@ Run exactly one command per call. If you give no command or more than one, `fldr
 | Command | Description |
 | --- | --- |
 | `--monitor` | Take a snapshot of all open File Explorer folders every `--interval` seconds and save it to the database. Runs until you press `Ctrl+C`. |
-| `--recall` | List candidate snapshots, ask which one to restore, ask for confirmation, then reopen its folders. |
+| `--recall` | List candidate snapshots, ask which one to restore, ask for confirmation, then reopen its folders. Text user interface available. |
 | `--print` | Print the folders currently open in File Explorer. Does not use the database. |
 | `--cleanup` | Delete snapshots older than `--age`. Asks for confirmation first. |
 | `--export <path>` | Export all snapshots from the database to the JSON file `<path>`. |
@@ -103,6 +104,7 @@ Run exactly one command per call. If you give no command or more than one, `fldr
 | `--interval <seconds>` | `30` | Time between two snapshots when using `--monitor`. |
 | `--age <duration>` | `1w` | Maximum age of snapshots to keep when using `--cleanup`. |
 | `--no-header` | | Do not print the product name and version before running the command. |
+| `--tui` | false | Enable TUI mode. Use a text user interface for commands that support it such as `--recall`. |
 | `--verbose` | | Print more details, such as the number of snapshots deleted or exported. |
 
 Flags can be written with one or two dashes (`-monitor` or `--monitor`). Values can be given as `--age 3d` or `--age=3d`.

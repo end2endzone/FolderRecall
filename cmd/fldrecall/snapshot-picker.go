@@ -19,7 +19,9 @@ import (
 	"github.com/end2endzone/go-tui-helper/tui/components/titledborderedpanels/textpanel"
 	"github.com/end2endzone/go-tui-helper/tui/components/titledborderedpanels/textpanelwithscrollbar"
 	"github.com/end2endzone/go-tui-helper/tui/layout"
+	"github.com/end2endzone/go-tui-helper/tui/lipglossutil"
 	"github.com/end2endzone/go-tui-helper/tui/navigation"
+	"github.com/end2endzone/go-tui-helper/tui/theme"
 )
 
 // Force model to always implements interface tea.Model
@@ -47,7 +49,7 @@ const (
 const snapshotTimestampFormat = "2006-01-02 15:04:05"
 
 type snapshotPickerModel struct {
-	theme      Theme
+	theme      theme.Theme
 	snapshots  []*recall.Snapshot
 	filtered   []*recall.Snapshot
 	selected   *recall.Snapshot // The snapshot selected by the user when pressing Enter. nil if cancelled.
@@ -115,7 +117,7 @@ func newSnapshotPickerModel(snapshots []*recall.Snapshot) snapshotPickerModel {
 	searchText.Width = 40
 
 	m := snapshotPickerModel{
-		theme:      NewTheme(),
+		theme:      theme.NewTheme(),
 		snapshots:  snapshots,
 		table:      t,
 		searchText: searchText,
@@ -137,7 +139,7 @@ func newSnapshotPickerModel(snapshots []*recall.Snapshot) snapshotPickerModel {
 
 	// Now that Snapshots table is filled, we know how wide it is.
 	// Set left panels width based on this.
-	tableWidth := getTableColumnsWidth(&m.table)
+	tableWidth := lipglossutil.GetTableColumnsWidth(&m.table)
 	tableWidth += 4 // +2 for padding (1 on each side), +2 borders
 	m.layoutTree.Find(LeftColumnName).Policy.Fixed = tableWidth
 
@@ -309,7 +311,10 @@ func (m *snapshotPickerModel) onFilterChanged() {
 		m.table.SetCursor(index)
 
 		// Fix a specific bug where the table's viewport does not update properly to show the selected value.
-		truncatedValue := TruncatValueAsPerTableColumn(previousSnapshot.Timestamp.Format(snapshotTimestampFormat), m.table, 0)
+		truncatedValue, err := lipglossutil.TruncateValueAsPerTableColumn(previousSnapshot.Timestamp.Format(snapshotTimestampFormat), m.table, 0)
+		if err != nil {
+			panic(err)
+		}
 		if !strings.Contains(m.table.View(), truncatedValue) {
 			// Try to fix the issue in a dirty way
 			m.table.MoveUp(1)

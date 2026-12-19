@@ -133,10 +133,13 @@ Flags can be written with one or two dashes (`-monitor` or `--monitor`). Values 
 | --- | --- |
 | `0` | Success. |
 | `1` | The command failed. |
-| `2` | Invalid arguments, no command, or more than one command. |
-| `3` | Cannot find the user's home directory or open the database. |
-| `4` | Cannot check the database tables. |
-| `5` | Cannot create the database tables. |
+| `2` | Unexpected error or panic error. |
+| `3` | Invalid command. No command specified, or more than one command specified. |
+| `4` | File not found. |
+| `5` | Invalid arguments. |
+| `6` | Database open failed. |
+| `7` | Database existing tables check failed. |
+| `8` | Database tables creation failed. |
 
 
 

@@ -55,7 +55,7 @@ const DefaultInterval = 30
 const InvalidInterval = 0
 
 func main() {
-	os.Exit(run(os.Args[1:]))
+	os.Exit(int(run(os.Args[1:])))
 }
 
 func printHeader() {
@@ -69,10 +69,6 @@ func printVersion(verbose bool) {
 		metadata := version.GetBuildMetadata()
 		fmt.Fprintf(os.Stdout, "Build metadata:%s\n", metadata)
 	}
-}
-
-func printConfirmationPrompt() {
-
 }
 
 func reportArgumentParsingError(format string, args ...any) {
@@ -314,7 +310,7 @@ func isDatabaseMustExists(cfg Config) bool {
 	}
 }
 
-func run(args []string) int {
+func run(args []string) ExitCode {
 	var cfg Config
 	fs := newAppFlagSet(&cfg)
 
@@ -328,7 +324,7 @@ func run(args []string) int {
 	// Should we only print the version ?
 	if cfg.Version {
 		printVersion(cfg.Verbose)
-		return 0
+		return ExitCodeSuccess
 	}
 
 	// Print application header, unless specified not to
@@ -351,18 +347,18 @@ func run(args []string) int {
 		// the error `flag.ErrHelp` for `--help` and `-help` but it does for `-h`.
 		if err == flag.ErrHelp {
 			// There is no need to call printUsage(fs) since the flag library has already called fs.Usage() because of the error.
-			return 0
+			return ExitCodeSuccess
 		}
 
 		reportArgumentParsingError("invalid arguments: %v", err)
-		return 2
+		return ExitCodeInvalidArguments
 	}
 
 	// Help flag set
 	if cfg.Help {
 		// Triggered by `--help`, `-help`
 		printUsage(fs)
-		return 0
+		return ExitCodeSuccess
 	}
 
 	// Check optional argument, set default value if unspecified
@@ -373,7 +369,7 @@ func run(args []string) int {
 		home, err := os.UserHomeDir()
 		if err != nil {
 			reportArgumentParsingError("failed to get user's home directory: %v", err)
-			return 3
+			return ExitCodeDatabaseOpenFailed
 		}
 		cfg.DatabasePath = filepath.Join(home, "fldrecall.db")
 	}
@@ -398,10 +394,10 @@ func run(args []string) int {
 
 		// Then show help message.
 		printUsage(fs)
-		return 2
+		return ExitCodeInvalidCommand
 	case commandsSet > 1:
 		reportArgumentParsingError("please specify only one command at a time")
-		return 2
+		return ExitCodeInvalidCommand
 	}
 
 	// Check if a pre-existing database is required for the command
@@ -409,7 +405,7 @@ func run(args []string) int {
 		// Delete the database if it alreadu exists
 		if !utils.FileExists(cfg.DatabasePath) {
 			reportArgumentParsingError("failed to find the existing database: %s", cfg.DatabasePath)
-			return 4
+			return ExitCodeFileNotFound
 		}
 	}
 
@@ -436,14 +432,14 @@ func run(args []string) int {
 		dbConn, err = sql.Open("sqlite", cfg.DatabasePath)
 		if err != nil {
 			reportArgumentParsingError("failed to connect to database '%s' with error: %v", cfg.DatabasePath, err)
-			return 3
+			return ExitCodeDatabaseOpenFailed
 		}
 
 		// Do we need to create the tables ?
 		exists, err := recall.AllTablesExists(dbConn)
 		if err != nil {
 			reportArgumentParsingError("failed to detect existing tables in database '%s' with error: %v", cfg.DatabasePath, err)
-			return 4
+			return ExitCodeDatabaseExistingTablesCheckFailed
 		}
 		if !exists {
 			// They do not exists, create them
@@ -451,7 +447,7 @@ func run(args []string) int {
 			err = recall.CreateTables(dbConn)
 			if err != nil {
 				reportArgumentParsingError("failed to create tables in database '%s' with error: %v", cfg.DatabasePath, err)
-				return 5
+				return ExitCodeDatabaseTablesCreateFailed
 			}
 		} else {
 			// Existing tables in this database
@@ -494,9 +490,9 @@ func run(args []string) int {
 	// Check for an error while running a command.
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		return 1
+		return ExitCodeCommandFailed
 	}
-	return 0
+	return ExitCodeSuccess
 }
 
 // cmdCleanup Cleanup the database nagivation history older than a duration string.

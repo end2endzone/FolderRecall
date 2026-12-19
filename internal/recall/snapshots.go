@@ -1,6 +1,7 @@
 package recall
 
 import (
+	"slices"
 	"time"
 
 	ole "github.com/go-ole/go-ole"
@@ -133,4 +134,12 @@ func SimplifySnapshotsByDirectory(snapshots []*Snapshot) []*Snapshot {
 	}
 
 	return meaningfulSnapshots
+}
+
+// SortSnapshots sorts a list of snapshots by Timestamp
+func SortSnapshots(snapshots []*Snapshot) {
+	slices.SortFunc(snapshots, func(a, b *Snapshot) int {
+		// Sorts oldest to newest (ascending)
+		return a.Timestamp.Compare(b.Timestamp)
+	})
 }

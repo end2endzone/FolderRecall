@@ -15,7 +15,6 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -941,14 +940,31 @@ func pickRecallSnapshotLegacy(candidates *recall.Candidates) (*recall.Snapshot, 
 // Returns nil if the user cancelled.
 func pickRecallSnapshotTui(candidates *recall.Candidates) (*recall.Snapshot, error) {
 	// Build a single list of snapshots with the latest snapshot at the end.
-	// Daily and Hourly candidates are already sorted from oldest to newest.
-	// Latest candidates are sorted from newest to oldest and must be reversed.
 	snapshots := make([]*recall.Snapshot, 0, candidates.Count())
-	snapshots = append(snapshots, candidates.Daily...)
-	snapshots = append(snapshots, candidates.Hourly...)
-	for _, snapshot := range slices.Backward(candidates.Latest) {
-		snapshots = append(snapshots, snapshot)
+
+	// The categories overlap: the same database snapshot can be both a Daily, an Hourly and a Latest candidate.
+	// Detect duplicates by Id using a map
+	seen := make(map[int]bool, candidates.Count())
+
+	// Browse each category which have an independent copy of the snapshot.
+	categories := [][]*recall.Snapshot{candidates.Daily, candidates.Hourly, candidates.Latest}
+	for _, category := range categories {
+
+		// for each category, skip the snapshot if it is already "seen" (using the Id)
+		for _, snapshot := range category {
+			if seen[snapshot.Id] {
+				continue
+			}
+
+			// This is a new snapshot
+			seen[snapshot.Id] = true
+			snapshots = append(snapshots, snapshot)
+		}
 	}
+
+	// Since we browsed each category individually, the unique list of snapshots is not ordered.
+	// Sort from oldest to newest.
+	recall.SortSnapshots(snapshots)
 
 	return runSnapshotPicker(snapshots)
 }

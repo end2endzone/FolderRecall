@@ -10,6 +10,6 @@
 - Convert powershell expression: $directories = @((New-Object -com shell.application).Windows()).Document.Folder.Self.Path
 - Create a shortcut in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`, named `FolderRecall - Monitor.lnk` that does the same thing as the one in `shell:startup`.
 - Create a shortcut in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`, named `FolderRecall - Open Startup folder.lnk` that opens directory `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`.
-- TUI: Fix filter that returns double matches (the same snapshot is added twice to the list of filtered snapshots).
+- Modify install command line to extract the app icon as a *.ico next to the executable. Set shortcuts to have icon that links to the app ico file.
 - Modify the app to "press a key to exit" before exiting the application. This allow the app to show an error or a confirmation message before closing its window.
 - Create an AppExitCode enum for documenting all potential app exit codes.

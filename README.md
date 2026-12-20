@@ -34,7 +34,7 @@ FolderRecall is a console/terminal application that runs in the background and r
 - **Recall:** lists recent snapshots (one per day for the last 5 days, one per hour for the last 24 hours, and the 10 most recent) and reopens the folders of the one you choose.
 - **Cleanup:** deletes snapshots older than a given age to keep the database small.
 - **Export:** writes all snapshots to a JSON file. Useful for creating a human readable backup.
-- **Install / Uninstall:** creates or removes shortcuts so monitoring starts with Windows and common commands are in the Start Menu.
+- **Install / Uninstall:** creates or removes Start Menu shortcuts for common commands. Optionally starts monitoring with Windows.
 - **Self-contained:** a single executable with no external dependencies and no external library (dll files).
 - **Easy user interface** provides a Text User Interface for  advanced commands or for picking values when there are multiple choices.
 - **Multi-architecture:** supports Windows AMD64 and ARM64 CPU architectures.
@@ -61,12 +61,26 @@ FolderRecall is a console/terminal application that runs in the background and r
 
 | Shortcut | Location | Runs |
 | --- | --- | --- |
-| `FolderRecall.lnk` | Startup folder (`shell:startup`, usually `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`) | `fldrecall --monitor --interval 60` |
+| `FolderRecall - Monitor.lnk` | Start Menu | `fldrecall --monitor --interval 60` |
 | `FolderRecall - Recall.lnk` | Start Menu | `fldrecall --recall --tui` |
 | `FolderRecall - Cleanup.lnk` | Start Menu | `fldrecall --cleanup --age 1w` |
 | `FolderRecall - Uninstall.lnk` | Start Menu | `fldrecall --uninstall` |
+| `FolderRecall - Open Startup Folder.lnk` | Start Menu | Opens the Startup folder (`shell:startup`) |
 
-With the main shortcut in `shell:startup`, monitoring starts automatically at your next sign-in. To remove the shortcuts, run `fldrecall --uninstall`.
+To remove the shortcuts, run `fldrecall --uninstall`.
+
+
+
+### Start monitoring with Windows
+
+Monitoring does not start with Windows by default. To start it automatically at each sign-in, use one of the following:
+
+- **Manually:** press `Win+R` and open `shell:programs`, copy the shortcut `FolderRecall - Monitor.lnk`, then press `Win+R`, open `shell:startup` and paste it there.
+- **Automatically:** run `fldrecall --install --autostart`. This also creates the shortcut `FolderRecall.lnk` in the Startup folder.
+
+> **Warning:** Windows Defender may quarantine FolderRecall and its shortcuts when using `--autostart`, because the application registers itself to start with Windows. If this happens, see *Protection history* in Windows Security to restore it.
+
+`fldrecall --uninstall` only removes the Startup shortcut created by `--autostart`. If you copied the shortcut manually, delete it yourself from `shell:startup`.
 
 
 
@@ -89,8 +103,8 @@ Run exactly one command per call. If you give no command or more than one, `fldr
 | `--print` | Print the folders currently open in File Explorer. Does not use the database. |
 | `--cleanup` | Delete snapshots older than `--age`. Asks for confirmation first. |
 | `--export <path>` | Export all snapshots from the database to the JSON file `<path>`. |
-| `--install` | Create the application shortcuts in the Startup folder and the Start Menu (see [Installation](#installation)). |
-| `--uninstall` | Delete the shortcuts created by `--install`. |
+| `--install` | Create the application shortcuts in the Start Menu (see [Installation](#installation)). Add `--autostart` to also start monitoring with Windows. |
+| `--uninstall` | Delete the shortcuts created by `--install`, including the one created in the Startup folder by `--autostart`. |
 | `--version` | Print the product version. With `--verbose`, also print the build metadata. |
 | `--help`, `-h` | Print the usage text. |
 
@@ -103,6 +117,7 @@ Run exactly one command per call. If you give no command or more than one, `fldr
 | `--dbpath <path>` | `%USERPROFILE%\fldrecall.db` | Path to the SQLite database file. The file and its tables are created if they do not exist. |
 | `--interval <seconds>` | `30` | Time between two snapshots when using `--monitor`. |
 | `--age <duration>` | `1w` | Maximum age of snapshots to keep when using `--cleanup`. |
+| `--autostart` | false | Used with `--install`. Also create a shortcut in the Startup folder (see [Start monitoring with Windows](#start-monitoring-with-windows)). |
 | `--no-header` | | Do not print the product name and version before running the command. |
 | `--tui` | false | Enable TUI mode. Use a text user interface for commands that support it such as `--recall`. |
 | `--verbose` | | Print more details, such as the number of snapshots deleted or exported. |

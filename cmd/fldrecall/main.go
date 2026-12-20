@@ -41,6 +41,7 @@ type Config struct {
 	CommandPrint     bool
 	CommandMonitor   bool
 	CommandRecall    bool
+	AutoStart        bool
 	AgeDuration      string
 	DatabasePath     string
 	Interval         int
@@ -53,6 +54,10 @@ type Config struct {
 
 const DefaultInterval = 30
 const InvalidInterval = 0
+
+// File names of the shortcuts that start the monitoring.
+const startupShortcutName = "FolderRecall.lnk"           // created in shell:startup by --autostart
+const monitorShortcutName = "FolderRecall - Monitor.lnk" // created in the Start Menu, can be copied to shell:startup by the user
 
 func main() {
 	os.Exit(int(run(os.Args[1:])))
@@ -108,7 +113,8 @@ func newAppFlagSet(cfg *Config) *flag.FlagSet {
 	// Bind string flags directly to the struct fields
 	fs.BoolVar(&cfg.CommandCleanup, "cleanup", false, "|Cleanup the database nagivation history older than a duration string.")
 	fs.StringVar(&cfg.CommandExport, "export", "", "<path>|Export the nagivation history to a json file.")
-	fs.BoolVar(&cfg.CommandInstall, "install", false, "|Install all shortcuts for this application such as in shell:startup directory.")
+	fs.BoolVar(&cfg.CommandInstall, "install", false, "|Install the Start Menu shortcuts for this application.")
+	fs.BoolVar(&cfg.AutoStart, "autostart", false, "|Used with --install. Also start monitoring with Windows by\ninstalling a shortcut in shell:startup directory.\nWindows Defender may quarantine the application.")
 	fs.BoolVar(&cfg.CommandUninstall, "uninstall", false, "|Uninstall all shortcuts for this application such as in shell:startup directory.")
 	fs.BoolVar(&cfg.CommandPrint, "print", false, "|Print the current list of directories in File Explorer.")
 	fs.BoolVar(&cfg.CommandMonitor, "monitor", false, "|Monitor and log navigation history.")
@@ -198,7 +204,7 @@ func printUsage(fs *flag.FlagSet) {
 
 	// Print static usage header
 	const usageText = `Usage:
-    fldrecall --install
+    fldrecall --install [--autostart]
     fldrecall --uninstall
     fldrecall --print [--no-header]
     fldrecall --cleanup --age 3d [--no-header] [--verbose]
@@ -398,6 +404,12 @@ func run(args []string) ExitCode {
 	case commandsSet > 1:
 		reportArgumentParsingError("please specify only one command at a time")
 		return ExitCodeInvalidCommand
+	}
+
+	// Check options that are only valid with a specific command
+	if cfg.AutoStart && !cfg.CommandInstall {
+		reportArgumentParsingError("--autostart can only be used with --install")
+		return ExitCodeInvalidArguments
 	}
 
 	// Check if a pre-existing database is required for the command
@@ -634,50 +646,51 @@ func cmdMonitor(db *sql.DB, cfg Config) error {
 }
 
 // getAppShortcuts get all application shortcuts for the application.
-func getAppShortcuts(cfg Config) ([]shortcut.Shortcut, error) {
-	var shortcuts = []shortcut.Shortcut{}
+// The first slice contains the Start Menu shortcuts (shell:programs).
+// The second slice contains the shortcuts that may exist in shell:startup directory.
+func getAppShortcuts() (shortcuts []shortcut.Shortcut, startup []shortcut.Shortcut, err error) {
 
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
-		return shortcuts, err
+		return nil, nil, err
 	}
 
 	appDataDir, err := os.UserConfigDir()
 	if err != nil {
-		return shortcuts, err
+		return nil, nil, err
 	}
 
 	winDir, err := windows.GetWindowsDirectory()
 	if err != nil {
-		return shortcuts, err
+		return nil, nil, err
 	}
 
 	// Find directory `%APPDATA%\Microsoft\Windows\Start Menu\Programs`
 	programsDir := filepath.Join(appDataDir, "Microsoft", "Windows", "Start Menu", "Programs")
 	info, err := os.Stat(programsDir)
 	if err != nil {
-		return shortcuts, err
+		return nil, nil, err
 	}
 	if !info.IsDir() {
 		err = fmt.Errorf("path is not a directory: %s", programsDir)
-		return shortcuts, err
+		return nil, nil, err
 	}
 
 	// Find directory `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`
 	startupDir := filepath.Join(programsDir, "Startup")
 	info, err = os.Stat(startupDir)
 	if err != nil {
-		return shortcuts, err
+		return nil, nil, err
 	}
 	if !info.IsDir() {
 		err = fmt.Errorf("path is not a directory: %s", startupDir)
-		return shortcuts, err
+		return nil, nil, err
 	}
 
 	// Find the path to this executable
 	exePath, err := os.Executable()
 	if err != nil {
-		return shortcuts, fmt.Errorf("failed to find executable path: %v", err)
+		return nil, nil, fmt.Errorf("failed to find executable path: %v", err)
 	}
 
 	iconPath := exePath + ",0"
@@ -687,18 +700,18 @@ func getAppShortcuts(cfg Config) ([]shortcut.Shortcut, error) {
 	// Monitoring (60 seconds) shortcut
 	{
 		sc := shortcut.Shortcut{
-			ShortcutPath:     filepath.Join(startupDir, "FolderRecall.lnk"), // Path where shortcut is saved
-			Target:           exePath,                                       // Path to executable
-			Arguments:        "--monitor --interval 60",                     // Optional arguments
+			ShortcutPath:     filepath.Join(programsDir, monitorShortcutName), // Path where shortcut is saved
+			Target:           exePath,                                         // Path to executable
+			Arguments:        "--monitor --interval 60",                       // Optional arguments
 			Description:      "Monitor File Explorer windows every 60 seconds",
 			IconLocation:     iconPath, // Target path or .ico file
 			WorkingDirectory: homeDir,
 		}
 		shortcuts = append(shortcuts, sc)
 
-		// Define the same Monitor shorcut but in programs
-		sc.ShortcutPath = filepath.Join(programsDir, "FolderRecall - Monitor.lnk") // Path where shortcut is saved
-		shortcuts = append(shortcuts, sc)
+		// Define the same Monitor shortcut but in startup
+		sc.ShortcutPath = filepath.Join(startupDir, startupShortcutName)
+		startup = append(startup, sc)
 	}
 
 	// Manual restore shortcut
@@ -752,26 +765,69 @@ func getAppShortcuts(cfg Config) ([]shortcut.Shortcut, error) {
 		shortcuts = append(shortcuts, sc)
 	}
 
-	return shortcuts, nil
+	return shortcuts, startup, nil
 }
 
-// cmdInstall installs mulriple shortcuts to this application such as in shell:startup directory.
+// createShortcut creates the given shortcut, overwriting any existing one, and prints a confirmation.
+func createShortcut(sc shortcut.Shortcut) error {
+	err := shortcut.Create(sc)
+	if err != nil {
+		return fmt.Errorf("failed to create shortcut %s: %v", sc.ShortcutPath, err)
+	}
+
+	scFileName := filepath.Base(sc.ShortcutPath)
+	scDir := filepath.Dir(sc.ShortcutPath)
+	fmt.Printf("Created shortcut '%s' in directory %s.\n", scFileName, scDir)
+	return nil
+}
+
+// cmdInstall installs the Start Menu shortcuts of this application.
+// The shortcut in shell:startup directory is only installed when cfg.AutoStart is set.
 func cmdInstall(cfg Config) error {
-	shortcuts, err := getAppShortcuts(cfg)
+	programs, startup, err := getAppShortcuts()
 	if err != nil {
 		return err
 	}
 
-	for _, sc := range shortcuts {
-		err = shortcut.Create(sc)
-		if err != nil {
-			return fmt.Errorf("failed to create shortcut %s: %v", sc.ShortcutPath, err)
-		}
-
-		scFileName := filepath.Base(sc.ShortcutPath)
-		scDir := filepath.Dir(sc.ShortcutPath)
-		fmt.Printf("Created shortcut '%s' in directory %s.\n", scFileName, scDir)
+	// Print the warning first. The application may be terminated as soon as the startup shortcut is created.
+	if cfg.AutoStart {
+		fmt.Println("Warning: Windows Defender may quarantine this application and its shortcuts because")
+		fmt.Println("  --autostart registers the application to start with Windows.")
+		fmt.Println("  If this happens, see 'Protection history' in Windows Security to restore it.")
+		fmt.Println()
 	}
+
+	for _, sc := range programs {
+		err = createShortcut(sc)
+		if err != nil {
+			return err
+		}
+	}
+
+	if cfg.AutoStart {
+		for _, sc := range startup {
+			err = createShortcut(sc)
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
+	fmt.Println()
+	for _, sc := range startup {
+		// Installed by a previous --autostart or by an older version of the application
+		if utils.FileExists(sc.ShortcutPath) {
+			fmt.Printf("Monitoring already starts with Windows: found shortcut %s.\n", sc.ShortcutPath)
+			return nil
+		}
+	}
+
+	fmt.Printf("Monitoring does not start automatically with Windows. To enable it manually:\n")
+	fmt.Printf("  1. Press Win+R, type 'shell:programs' and press Enter.\n")
+	fmt.Printf("  2. Copy the shortcut '%s'.\n", monitorShortcutName)
+	fmt.Printf("  3. Press Win+R, type 'shell:startup' and press Enter.\n")
+	fmt.Printf("  4. Paste the shortcut in this folder.\n")
 
 	// Success
 	return nil
@@ -779,12 +835,12 @@ func cmdInstall(cfg Config) error {
 
 // cmdUninstall uninstalls all shortcuts for this application such as in shell:startup directory.
 func cmdUninstall(cfg Config) error {
-	shortcuts, err := getAppShortcuts(cfg)
+	programs, startup, err := getAppShortcuts()
 	if err != nil {
 		return err
 	}
 
-	for _, sc := range shortcuts {
+	for _, sc := range append(programs, startup...) {
 		// Is this shortcut exists ?
 		info, err := os.Stat(sc.ShortcutPath)
 		if err != nil {

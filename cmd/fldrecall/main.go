@@ -15,11 +15,13 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/end2endzone/FolderRecall/internal/age"
+	"github.com/end2endzone/FolderRecall/internal/console"
 	"github.com/end2endzone/FolderRecall/internal/recall"
 	"github.com/end2endzone/FolderRecall/internal/spinner"
 	"github.com/end2endzone/FolderRecall/internal/utils"
@@ -55,7 +57,24 @@ const DefaultInterval = 30
 const InvalidInterval = 0
 
 func main() {
-	os.Exit(int(run(os.Args[1:])))
+	exitCode := runWithRecover(os.Args[1:])
+
+	// Single exit point of the application.
+	// Let the user read the output if the console window is about to close.
+	console.PauseIfOwned()
+	os.Exit(int(exitCode))
+}
+
+// runWithRecover calls run() and reports a panic the same way as the go runtime.
+// Without it, a panic would terminate the application before main() can pause the console.
+func runWithRecover(args []string) (exitCode ExitCode) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Fprintf(os.Stderr, "panic: %v\n\n%s", r, debug.Stack())
+			exitCode = ExitCodeUnexpectedError
+		}
+	}()
+	return run(args)
 }
 
 func printHeader() {

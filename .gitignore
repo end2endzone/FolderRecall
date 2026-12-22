@@ -43,3 +43,6 @@ cmd/advanced-debug-sandbox/folders.go
 cmd/advanced-debug-sandbox/schema.sql
 cmd/advanced-debug-sandbox/sql.go
 cmd/advanced-debug-sandbox/types.go
+
+# Generated WiX include file (product version), created by ci/windows/build-msi.ps1
+installer/windows/FolderRecall.wxi

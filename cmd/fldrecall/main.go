@@ -791,9 +791,8 @@ func cmdInstall(cfg Config) error {
 
 	// Print the warning first. The application may be terminated as soon as the startup shortcut is created.
 	if cfg.AutoStart {
-		fmt.Println("Warning: Windows Defender may quarantine this application and its shortcuts because")
-		fmt.Println("  --autostart registers the application to start with Windows.")
-		fmt.Println("  If this happens, see 'Protection history' in Windows Security to restore it.")
+		fmt.Println("Warning: Windows Defender may quarantine this application and its shortcuts because --autostart registers the application to start with Windows.")
+		fmt.Println("If this happens, see 'Protection history' in Windows Security to restore it.")
 		fmt.Println()
 	}
 
@@ -814,20 +813,14 @@ func cmdInstall(cfg Config) error {
 		return nil
 	}
 
-	fmt.Println()
-	for _, sc := range startup {
-		// Installed by a previous --autostart or by an older version of the application
-		if utils.FileExists(sc.ShortcutPath) {
-			fmt.Printf("Monitoring already starts with Windows: found shortcut %s.\n", sc.ShortcutPath)
-			return nil
-		}
+	if !cfg.AutoStart {
+		fmt.Println()
+		fmt.Printf("Monitoring does not start automatically with Windows. To enable it manually:\n")
+		fmt.Printf("  1. Press Win+R, type 'shell:programs' and press Enter.\n")
+		fmt.Printf("  2. Copy the shortcut '%s'.\n", monitorShortcutName)
+		fmt.Printf("  3. Press Win+R, type 'shell:startup' and press Enter.\n")
+		fmt.Printf("  4. Paste the shortcut in this folder.\n")
 	}
-
-	fmt.Printf("Monitoring does not start automatically with Windows. To enable it manually:\n")
-	fmt.Printf("  1. Press Win+R, type 'shell:programs' and press Enter.\n")
-	fmt.Printf("  2. Copy the shortcut '%s'.\n", monitorShortcutName)
-	fmt.Printf("  3. Press Win+R, type 'shell:startup' and press Enter.\n")
-	fmt.Printf("  4. Paste the shortcut in this folder.\n")
 
 	// Success
 	return nil

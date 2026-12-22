@@ -34,7 +34,7 @@ FolderRecall is a console/terminal application that runs in the background and r
 - **Recall:** lists recent snapshots (one per day for the last 5 days, one per hour for the last 24 hours, and the 10 most recent) and reopens the folders of the one you choose.
 - **Cleanup:** deletes snapshots older than a given age to keep the database small.
 - **Export:** writes all snapshots to a JSON file. Useful for creating a human readable backup.
-- **Install / Uninstall:** creates or removes Start Menu shortcuts for common commands. Optionally starts monitoring with Windows.
+- **Install / Uninstall:** creates or removes Start Menu shortcuts for common commands. Optionally also install monitoring shortcuts when auto-starts is enabled.
 - **Self-contained:** a single executable with no external dependencies and no external library (dll files).
 - **Easy user interface** provides a Text User Interface for  advanced commands or for picking values when there are multiple choices.
 - **Multi-architecture:** supports Windows AMD64 and ARM64 CPU architectures.
@@ -71,14 +71,19 @@ To remove the shortcuts, run `fldrecall --uninstall`.
 
 
 
-### Start monitoring with Windows
+### Start FolderRecall in monitoring mode with Windows
 
-Monitoring does not start with Windows by default. To start it automatically at each sign-in, use one of the following:
+Monitoring does not start with Windows by default. To start it automatically at each sign-in, register the use one of the following:
 
-- **Manually:** press `Win+R` and open `shell:programs`, copy the shortcut `FolderRecall - Monitor.lnk`, then press `Win+R`, open `shell:startup` and paste it there.
-- **Automatically:** run `fldrecall --install --autostart`. This also creates the shortcut `FolderRecall.lnk` in the Startup folder.
+- **Manually:** 
+  1. Press `Win+R` and open `shell:programs`.
+  2. Copy the shortcut `FolderRecall - Monitor.lnk`
+  3. Press `Win+R`, open `shell:startup` and paste it there.
 
-> **Warning:** Windows Defender may quarantine FolderRecall and its shortcuts when using `--autostart`, because the application registers itself to start with Windows. If this happens, see *Protection history* in Windows Security to restore it.
+- **Automatically:**  
+  Run `fldrecall --install --autostart`. The `--autostart` option creates a shortcut called `FolderRecall.lnk` in the Startup folder which starts FolderRecall in monitoring mode at each sign-in.
+
+> **Warning:** Windows Defender may quarantine FolderRecall and its shortcuts when using `--autostart`. This sometime happends because the application registers itself to start with Windows. If this happens, see *Protection history* in Windows Security to restore it.
 
 `fldrecall --uninstall` only removes the Startup shortcut created by `--autostart`. If you copied the shortcut manually, delete it yourself from `shell:startup`.
 
@@ -103,8 +108,8 @@ Run exactly one command per call. If you give no command or more than one, `fldr
 | `--print` | Print the folders currently open in File Explorer. Does not use the database. |
 | `--cleanup` | Delete snapshots older than `--age`. Asks for confirmation first. |
 | `--export <path>` | Export all snapshots from the database to the JSON file `<path>`. |
-| `--install` | Create the application shortcuts in the Start Menu (see [Installation](#installation)). Add `--autostart` to also start monitoring with Windows. |
-| `--uninstall` | Delete the shortcuts created by `--install`, including the one created in the Startup folder by `--autostart`. |
+| `--install` | Create the application shortcuts in the Start Menu (see [Installation](#installation)). Add `--autostart` to also install shortcut that start monitoring when you sign-in. |
+| `--uninstall` | Delete the shortcuts created by `--install`, including the ones create by `--autostart`. |
 | `--version` | Print the product version. With `--verbose`, also print the build metadata. |
 | `--help`, `-h` | Print the usage text. |
 

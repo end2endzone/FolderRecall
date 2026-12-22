@@ -49,15 +49,44 @@ FolderRecall is a console/terminal application that runs in the background and r
 
 ## Installation
 
-1. Download the [latest release](https://github.com/end2endzone/FolderRecall/releases/latest) executable `fldrecall-windows-<arch>.exe` that matches your architecture, a previous version from the [Releases](https://github.com/end2endzone/FolderRecall/releases) page, or [build it from source](#building-from-source).
-2. Copy the executable to a permanent location, for example `%LOCALAPPDATA%\Programs\FolderRecall`. For conveniance, rename the executable to `fldrecall.exe` to keep your previous shortcuts, scripts and command line working.
-3. Run the following to install:
+
+
+### With the MSI installer
+
+Download the [latest release](https://github.com/end2endzone/FolderRecall/releases/latest) installer `fldrecall-windows-<arch>.msi` that matches your architecture and run it. No administrator rights are needed: the installer is per-user.
+
+The msi installer installs the main binary file `fldrecall.exe` to `%LOCALAPPDATA%\Programs\FolderRecall`.
+
+During installation, it automatically runs `fldrecall --install --autostart` to create the [shortcuts listed below](#shortcuts), including the Startup shortcut that starts monitoring at each sign-in (see the Windows Defender warning in [Start FolderRecall in monitoring mode with Windows](#start-folderrecall-in-monitoring-mode-with-windows)).
+
+To uninstall, remove *FolderRecall* from *Settings > Apps > Installed apps*. The msi uninstaller automatically runs `fldrecall --uninstall` to delete all the shortcuts, then deletes the executable. Your database (`%USERPROFILE%\fldrecall.db` by default) is kept.
+
+
+
+### Download pre-build binary
+
+1. Download the [latest release](https://github.com/end2endzone/FolderRecall/releases/latest) executable `fldrecall-windows-<arch>.exe` that matches your architecture or a previous version from the [Releases](https://github.com/end2endzone/FolderRecall/releases) page.
+2. Copy the executable to a permanent location, for example `%LOCALAPPDATA%\Programs\FolderRecall`.
+3. For conveniance, rename the executable from `fldrecall-windows-<arch>.exe` to `fldrecall.exe` to keep your previous shortcuts, scripts and command line working.
+4. Run the following to install:
 
    ```text
    fldrecall --install
    ```
 
 `--install` creates the following shortcuts, all pointing to the executable's current location:
+
+
+
+### Build from sources
+
+See [build it from source](#building-from-source).
+
+
+
+### Shortcuts
+
+When installed, the application creates the following list of shortcuts:
 
 | Shortcut | Location | Runs |
 | --- | --- | --- |
@@ -68,6 +97,9 @@ FolderRecall is a console/terminal application that runs in the background and r
 | `FolderRecall - Open Startup Folder.lnk` | Start Menu | Opens the Startup folder (`shell:startup`) |
 
 To remove the shortcuts, run `fldrecall --uninstall`.
+
+> [!NOTE]  
+> Note that this step is done automatically when uninstalling from the msi.
 
 
 
@@ -81,11 +113,12 @@ Monitoring does not start with Windows by default. To start it automatically at 
   3. Press `Win+R`, open `shell:startup` and paste it there.
 
 - **Automatically:**  
-  Run `fldrecall --install --autostart`. The `--autostart` option creates a shortcut called `FolderRecall.lnk` in the Startup folder which starts FolderRecall in monitoring mode at each sign-in.
+  Run `fldrecall --install --autostart`. The `--autostart` option creates a shortcut called `FolderRecall.lnk` in the Startup folder (`shell:startup`) which starts FolderRecall in monitoring mode at each sign-in.
 
-> **Warning:** Windows Defender may quarantine FolderRecall and its shortcuts when using `--autostart`. This sometime happends because the application registers itself to start with Windows. If this happens, see *Protection history* in Windows Security to restore it.
+  > [!WARNING]  
+  > Windows Defender may quarantine the FolderRecall executable and its shortcuts when using `--autostart`. This sometime happends because the application registers itself to start with Windows. If this happens, see *Protection history* in Windows Security to restore it.
 
-`fldrecall --uninstall` only removes the Startup shortcut created by `--autostart`. If you copied the shortcut manually, delete it yourself from `shell:startup`.
+  `fldrecall --uninstall` only removes the Startup shortcut created by `--autostart`. If you copied the shortcut manually, delete it yourself from `shell:startup`.
 
 
 
@@ -219,6 +252,8 @@ fldrecall --version --verbose
   go install gotest.tools/gotestsum@latest
   ```
 
+- [WiX Toolset v5 CLI](https://github.com/wixtoolset/wix/releases/tag/v5.0.2), to build the MSI installer (optional). Install `wix-cli-x64.msi`.
+
 
 
 ### Build
@@ -228,6 +263,14 @@ ci\windows\build.bat
 ```
 
 The script runs `go generate ./...` (which creates `versioninfo.json` from [versioninfo-template.json](versioninfo-template.json) and the [VERSION](VERSION) file), then builds `bin\fldrecall.exe`. Set the `GOARCH` environment variable to `amd64` or `arm64` to cross-compile.
+
+To build the MSI installer after the executable:
+
+```text
+ci\windows\build-msi.bat
+```
+
+The script packages `bin\fldrecall.exe` into `bin\fldrecall.msi` from [installer/windows/FolderRecall.wxs](installer/windows/FolderRecall.wxs), using the same `GOARCH` value as the build.
 
 
 

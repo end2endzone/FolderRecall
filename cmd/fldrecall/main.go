@@ -697,13 +697,13 @@ func getAppShortcuts() (shortcuts []shortcut.Shortcut, startup []shortcut.Shortc
 
 	explorerIconWinDir := filepath.Join(winDir, "System32", "SHELL32.dll") + ",3"
 
-	// Monitoring (60 seconds) shortcut
+	// Monitoring (5 minutes) shortcut
 	{
 		sc := shortcut.Shortcut{
 			ShortcutPath:     filepath.Join(programsDir, monitorShortcutName), // Path where shortcut is saved
 			Target:           exePath,                                         // Path to executable
-			Arguments:        "--monitor --interval 60",                       // Optional arguments
-			Description:      "Monitor File Explorer windows every 60 seconds",
+			Arguments:        "--monitor --interval 300",                      // Optional arguments
+			Description:      "Monitor File Explorer windows every 5 minutes",
 			IconLocation:     iconPath, // Target path or .ico file
 			WorkingDirectory: homeDir,
 		}

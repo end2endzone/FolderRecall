@@ -90,7 +90,7 @@ When installed, the application creates the following list of shortcuts:
 
 | Shortcut | Location | Runs |
 | --- | --- | --- |
-| `FolderRecall - Monitor.lnk` | Start Menu | `fldrecall --monitor --interval 60` |
+| `FolderRecall - Monitor.lnk` | Start Menu | `fldrecall --monitor --interval 300` |
 | `FolderRecall - Recall.lnk` | Start Menu | `fldrecall --recall --tui` |
 | `FolderRecall - Cleanup.lnk` | Start Menu | `fldrecall --cleanup --age 1w` |
 | `FolderRecall - Uninstall.lnk` | Start Menu | `fldrecall --uninstall` |
@@ -207,7 +207,7 @@ fldrecall --print
 Take a snapshot every minute, using a custom database:
 
 ```text
-fldrecall --monitor --interval 60 --dbpath D:\Backup\fldrecall.db
+fldrecall --monitor --interval 300 --dbpath D:\Backup\fldrecall.db
 ```
 
 Choose a snapshot and reopen its folders:

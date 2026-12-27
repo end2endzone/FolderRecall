@@ -52,7 +52,7 @@ type Config struct {
 	Help             bool
 }
 
-const DefaultInterval = 30
+const DefaultInterval = 300
 const InvalidInterval = 0
 
 // File names of the shortcuts that start the monitoring.
@@ -282,7 +282,7 @@ func printUsage(fs *flag.FlagSet) {
 	const exampleText = `Examples:
 	fldrecall --export %%USERPROFILE%%\fldrecall.json --dbpath %%USERPROFILE%%\fldrecall.db
 	fldrecall --print
-	fldrecall --monitor --dbpath %%USERPROFILE%%\fldrecall.db --interval 30
+	fldrecall --monitor --dbpath %%USERPROFILE%%\fldrecall.db --interval 300
 	`
 
 	fmt.Fprintf(output, exampleText) //Bug: can not use fmt.Fprintln() without error: "fmt.Fprintln call has possible Printf formatting directive %U"
@@ -697,13 +697,13 @@ func getAppShortcuts() (shortcuts []shortcut.Shortcut, startup []shortcut.Shortc
 
 	explorerIconWinDir := filepath.Join(winDir, "System32", "SHELL32.dll") + ",3"
 
-	// Monitoring (60 seconds) shortcut
+	// Monitoring (5 minutes) shortcut
 	{
 		sc := shortcut.Shortcut{
 			ShortcutPath:     filepath.Join(programsDir, monitorShortcutName), // Path where shortcut is saved
 			Target:           exePath,                                         // Path to executable
-			Arguments:        "--monitor --interval 60",                       // Optional arguments
-			Description:      "Monitor File Explorer windows every 60 seconds",
+			Arguments:        "--monitor --interval 300",                      // Optional arguments
+			Description:      "Monitor File Explorer windows every 5 minutes",
 			IconLocation:     iconPath, // Target path or .ico file
 			WorkingDirectory: homeDir,
 		}

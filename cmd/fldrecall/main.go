@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/end2endzone/FolderRecall/internal/age"
+	"github.com/end2endzone/FolderRecall/internal/console"
 	"github.com/end2endzone/FolderRecall/internal/recall"
 	"github.com/end2endzone/FolderRecall/internal/spinner"
 	"github.com/end2endzone/FolderRecall/internal/utils"
@@ -60,7 +61,19 @@ const startupShortcutName = "FolderRecall.lnk"           // created in shell:sta
 const monitorShortcutName = "FolderRecall - Monitor.lnk" // created in the Start Menu, can be copied to shell:startup by the user
 
 func main() {
-	os.Exit(int(run(os.Args[1:])))
+	exitCode := run(os.Args[1:])
+
+	// Did the application exit with an error code ?
+	if exitCode != ExitCodeSuccess {
+		// Let the user read the error if the console window is about to close.
+		// Show a "Press a key to continue" message but only when the app
+		// was started from outside an existing Command prompt or Terminal.
+		// For example: when using an application shortcut in File Explorer, a shortcut in Start Menu or using the Run Dialog.
+		console.PauseIfOwned()
+	}
+
+	// Single exit point of the application.
+	os.Exit(int(exitCode))
 }
 
 func printHeader() {

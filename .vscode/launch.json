@@ -118,7 +118,8 @@
             "cwd": "${workspaceFolder}",
             "preLaunchTask": "debug: reset sandbox",
             "args": [
-                "--install"
+                "--monitor",
+                "--inverval"
             ]
         },
         {

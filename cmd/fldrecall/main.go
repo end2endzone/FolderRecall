@@ -15,7 +15,6 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
-	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
@@ -57,24 +56,19 @@ const DefaultInterval = 30
 const InvalidInterval = 0
 
 func main() {
-	exitCode := runWithRecover(os.Args[1:])
+	exitCode := run(os.Args[1:])
+
+	// Did the application exit with an error code ?
+	if exitCode != ExitCodeSuccess {
+		// Let the user read the error if the console window is about to close.
+		// Show a "Press a key to continue" message but only when the app
+		// was started from outside an existing Command prompt or Terminal.
+		// For example: when using an application shortcut in File Explorer, a shortcut in Start Menu or using the Run Dialog.
+		console.PauseIfOwned()
+	}
 
 	// Single exit point of the application.
-	// Let the user read the output if the console window is about to close.
-	console.PauseIfOwned()
 	os.Exit(int(exitCode))
-}
-
-// runWithRecover calls run() and reports a panic the same way as the go runtime.
-// Without it, a panic would terminate the application before main() can pause the console.
-func runWithRecover(args []string) (exitCode ExitCode) {
-	defer func() {
-		if r := recover(); r != nil {
-			fmt.Fprintf(os.Stderr, "panic: %v\n\n%s", r, debug.Stack())
-			exitCode = ExitCodeUnexpectedError
-		}
-	}()
-	return run(args)
 }
 
 func printHeader() {

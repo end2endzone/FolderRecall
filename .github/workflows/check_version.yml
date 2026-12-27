@@ -1,0 +1,26 @@
+name: Check version
+
+# Verify that the VERSION file matches the pushed tag. For example, tag `v0.6.2` requires VERSION to be `0.6.2`.
+on:
+  push:
+    tags:
+      - 'v*' # Triggers on any tag starting with 'v' (e.g., v1.0.0)
+
+permissions:
+  contents: read
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Setup python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.x'
+
+    - name: Compare VERSION file with tag name
+      run: python ci/github/check_version.py "$GITHUB_REF_NAME"

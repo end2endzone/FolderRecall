@@ -481,6 +481,22 @@ func run(args []string) ExitCode {
 		}
 	}
 
+	// Show specific argument values based on the command
+	if cfg.Verbose {
+		fmt.Fprintf(os.Stdout, "Using verbose output.\n")
+	}
+	fmt.Fprintf(os.Stdout, "Using database at %s.\n", cfg.DatabasePath)
+	switch {
+	case cfg.CommandCleanup:
+		fmt.Fprintf(os.Stdout, "Cleaning all snapshots older than %s.\n", cfg.AgeDuration)
+	case cfg.CommandMonitor:
+		if cfg.Interval > 60 {
+			fmt.Fprintf(os.Stdout, "Saving snapshots every %d seconds (%s).\n", cfg.Interval, age.FormatSeconds(cfg.Interval))
+		} else {
+			fmt.Fprintf(os.Stdout, "Saving snapshots every %d seconds.\n", cfg.Interval)
+		}
+	}
+
 	// Call the actual command helpers
 	switch {
 	case cfg.CommandCleanup:

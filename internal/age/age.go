@@ -3,6 +3,7 @@ package age
 import (
 	"fmt"
 	"math"
+	"strings"
 	"time"
 )
 
@@ -143,4 +144,14 @@ func FormatAge(t time.Time) string {
 		return "1 year ago"
 	}
 	return fmt.Sprintf("%d years ago", y)
+}
+
+func FormatSeconds(s int) string {
+	now := time.Now()
+	past := now.Add(-time.Duration(s) * time.Second)
+	age := FormatAge(past)
+
+	// Remove " ago" from age.
+	cleaned := strings.TrimSuffix(age, " ago")
+	return cleaned
 }

@@ -52,7 +52,7 @@ type Config struct {
 	Help             bool
 }
 
-const DefaultInterval = 30
+const DefaultInterval = 300
 const InvalidInterval = 0
 
 // File names of the shortcuts that start the monitoring.
@@ -282,7 +282,7 @@ func printUsage(fs *flag.FlagSet) {
 	const exampleText = `Examples:
 	fldrecall --export %%USERPROFILE%%\fldrecall.json --dbpath %%USERPROFILE%%\fldrecall.db
 	fldrecall --print
-	fldrecall --monitor --dbpath %%USERPROFILE%%\fldrecall.db --interval 30
+	fldrecall --monitor --dbpath %%USERPROFILE%%\fldrecall.db --interval 300
 	`
 
 	fmt.Fprintf(output, exampleText) //Bug: can not use fmt.Fprintln() without error: "fmt.Fprintln call has possible Printf formatting directive %U"
